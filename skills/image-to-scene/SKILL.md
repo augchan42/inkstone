@@ -1,25 +1,24 @@
 ---
 name: image-to-scene
-description: Convert a generated image's original prompt (Yilin ink paintings, Records card plates) into a motion prompt for image-to-video APIs, and run it on Replicate or the QwenCloud Token Plan (HappyHorse 1.1). Use when animating a generated image — requires that original prompt as input; never guess from a description alone.
+description: Convert a generated image's original prompt (ink paintings, illustrated card plates) into a motion prompt for image-to-video APIs, and run it on Replicate or the QwenCloud Token Plan (HappyHorse 1.1). Use when animating a generated image — requires that original prompt as input; never guess from a description alone.
 user-invocable: true
-argument-hint: "[paste the original image prompt from verse-to-prompt]"
+argument-hint: "[paste the original image prompt, e.g. from verse-to-prompt]"
 metadata:
-  version: "1.2.3"
+  version: "2.0.0"
 ---
 
 # Image → Scene Prompt
 
-Convert a static ink painting into a motion prompt for image-to-video generation. The motion prompt tells the video model what CHANGES between frame 1 and the last frame — not what the image looks like.
+Convert a static generated image (ink painting, card plate) into a motion prompt for image-to-video generation. The motion prompt tells the video model what CHANGES between frame 1 and the last frame — not what the image looks like.
 
 ## Required Input
 
-The **original image prompt** from `verse-to-prompt` is **mandatory**. This is the source of truth for what exists in the painting.
+The **original image prompt** (the one the image was generated from, e.g. by `verse-to-prompt`) is **mandatory**. This is the source of truth for what exists in the image.
 
 Acceptable inputs:
 - The full verse-to-prompt output (preferred — has style, prompt, and translation)
 - The image prompt string alone (e.g., "A river god rises from churning rapids...")
-- A hexagram key (e.g., `44-44`) — you look up the prompt from `data/yilin/prompts/`
-- A Records card number — in `8bitoracle-brand`, find the card's `plate` in `records/vol1/cardlist.json`, then the row in `records/art/prompts-manifest.json` whose `output` basename matches it
+- A key or card number the current project maps to a stored prompt — look it up in that project's prompt manifest; if the project has no documented lookup, ask where the prompts are
 
 **Never generate a motion prompt from a verbal description, screenshot, or memory of a painting.** If you don't have the original image prompt, stop and ask for it.
 
@@ -159,24 +158,9 @@ output = replicate.run(
 
 Use this path when the account has a QwenCloud Token Plan (keys start with `sk-sp-`) instead of Replicate. The plan costs $68 a month and gives 40,000 credits a week for four weeks. It spends credits, not dollars per clip.
 
-**The runner code is in `8bitoracle-next`, not `sixlines-ios`.** Run labels say `sixlines-ios-…` because that app shows the videos. Nothing in `sixlines-ios` calls Qwen.
+**Credentials.** Use the API key and base URL from the project's environment (for example `QWEN_TOKEN_PLAN_API_KEY` and `QWEN_TOKEN_PLAN_BASE_URL` in its `.env`). If they are not set, ask the user; do not search the machine for keys. If the project has its own runner, use it and follow its docs.
 
-| File in `8bitoracle-next` | Job |
-|---|---|
-| `src/services/qwenCloudVideoService.ts` | Submit, poll, download to R2, log to `ai_provider_requests` |
-| `scripts/run-qwen-yilin-video-smoke.ts INPUT.json` | Batch runner. Writes `INPUT.run-manifest.json` after each item, so a stopped run shows what finished |
-| `scripts/build-qwen-records-video-manifest.mjs OUT_DIR 1-6\|7-12` | Builds Records card inputs from `8bitoracle-brand` (set `RECORDS_BRAND_ROOT` off the Mac) |
-| `docs/evidence/2026-09-1*`, `artifacts/qwen-records-*` | Past runs: inputs, manifests, balance readings, audits |
-
-**Credentials.** The key and host are in `~/.claude/settings.json.qwen`. Export them for the runner:
-
-```bash
-export QWEN_TOKEN_PLAN_API_KEY=$(jq -r .env.ANTHROPIC_AUTH_TOKEN ~/.claude/settings.json.qwen)
-export QWEN_TOKEN_PLAN_BASE_URL=$(jq -r .env.ANTHROPIC_BASE_URL ~/.claude/settings.json.qwen)
-pnpm exec tsx scripts/run-qwen-yilin-video-smoke.ts path/to/input.json
-```
-
-**Request.** `{origin}` is the origin of that base URL, `https://token-plan.ap-southeast-1.maas.aliyuncs.com`.
+**Request.** `{origin}` is the origin of the base URL, `https://token-plan.ap-southeast-1.maas.aliyuncs.com`.
 
 ```
 POST {origin}/api/v1/services/aigc/video-generation/video-synthesis
@@ -194,20 +178,20 @@ Resolution is uppercase (`720P`); Replicate uses lowercase. For text-to-video, u
 
 #### Audio (HappyHorse 1.1)
 
-Every clip comes with sound. HappyHorse makes the audio and the video in one pass, and no parameter turns the audio off. Records Vol I clips carry a stereo AAC track at 24 kHz.
+Every clip comes with sound. HappyHorse makes the audio and the video in one pass, and no parameter turns the audio off. Clips tested so far carry a stereo AAC track at 24 kHz.
 
-If the prompt names no sound, the model invents it from the picture and the motion. Records card 23 asked only for "the chancellor pleads… the innkeeper shakes his head", and the clip came back with Mandarin dialogue on that subject. That can be good. It can also put words in a character's mouth that the story does not support. So decide the sound, and write it.
+If the prompt names no sound, the model invents it from the picture and the motion. One test prompt asked only for "the chancellor pleads… the innkeeper shakes his head", and the clip came back with Mandarin dialogue on that subject. That can be good. It can also put words in a character's mouth that the story does not support. So decide the sound, and write it.
 
 | To get | Write | Status |
 |---|---|---|
 | Silence from the characters | `No dialogue.` | Vendor guides |
-| A spoken line | The line in quotes, with its language named: `The innkeeper says in Mandarin, "商君之法，舍人無驗者坐之。"` | **Tested**: Records card 43 |
-| Lines at set times | `Audio: 0-2s: the chancellor says in Mandarin, "馬也。" 2-5s: the emperor laughs and says in Mandarin, "丞相誤邪？謂鹿為馬。"` | **Tested**: Records card 43. Both lines came out in order, with the laugh between them |
+| A spoken line | The line in quotes, with its language named: `The innkeeper says in Mandarin, "商君之法，舍人無驗者坐之。"` | **Tested** |
+| Lines at set times | `Audio: 0-2s: the chancellor says in Mandarin, "馬也。" 2-5s: the emperor laughs and says in Mandarin, "丞相誤邪？謂鹿為馬。"` | **Tested**. Both lines came out in order, with the laugh between them |
 | Ambience and effects | `Audio: river lapping, a net splashing, gulls.` Name the near sound, the action sound and the background | Vendor guides |
-| Speech invented from the scene | Nothing: leave the audio unwritten | Seen in Records Vol I |
+| Speech invented from the scene | Nothing: leave the audio unwritten | Seen in tests |
 
 - **Lip-sync languages:** English, Mandarin, Cantonese, Japanese, Korean, German and French. Classical Chinese is Mandarin read aloud; say "in Mandarin".
-- **Keep each line short.** A 5 s clip holds about one short sentence. A face turned to the camera with the mouth visible gives the cleanest lip-sync. Most Records plates show figures small or from the side, so on those cards prefer ambience or `No dialogue.`
+- **Keep each line short.** A 5 s clip holds about one short sentence. A face turned to the camera with the mouth visible gives the cleanest lip-sync. When figures are small or seen from the side, prefer ambience or `No dialogue.`
 - **The 15–25 word rule is for the motion.** The audio clause is extra. Put it after the motion as its own sentence, starting `Audio:`, so it does not compete with the motion instructions.
 - **Viewers hear it only when unmuted.** Browsers autoplay only muted video. Review the sound on purpose; a muted review misses it.
 
@@ -222,7 +206,7 @@ python3 -c 'from faster_whisper import WhisperModel as W; s,_=W("small",device="
 - Whisper writes homophones for classical Chinese: 丞相誤邪 came back as 成像物協. Compare the sound, not the characters.
 - On a clip with no words, Whisper makes up a subtitle credit, such as 「字幕by索兰娅」. That means no speech, not a bad take.
 
-**Check song, music and effects with a spectrogram.** Whisper misses sound that has no words: the Chu song on Records card 47 came back as a made-up credit.
+**Check song, music and effects with a spectrogram.** Whisper misses sound that has no words: a sung Chu folk song came back as a made-up credit.
 
 ```bash
 ffmpeg -i clip.mp4 -lavfi "showspectrumpic=s=900x300:legend=0:fscale=lin:stop=4000" spec.png
@@ -230,7 +214,7 @@ ffmpeg -i clip.mp4 -lavfi "showspectrumpic=s=900x300:legend=0:fscale=lin:stop=40
 
 Read the picture. Singing and pitched instruments show as stacked horizontal bands that step in pitch. Drums and crackle show as vertical or broadband streaks. Ambience with nothing else is one low band. Compare the new take with the old one.
 
-**A sound with no words can be the whole story** (a song, a rooster, a drum). Write it in the `Audio:` clause after `No dialogue.` Card 47's `Many distant voices sing a slow, mournful Chu folk song from every side` produced the song. The first take, with no audio clause, had none.
+**A sound with no words can be the whole story** (a song, a rooster, a drum). Write it in the `Audio:` clause after `No dialogue.` The prompt `Many distant voices sing a slow, mournful Chu folk song from every side` produced the song. The first take, with no audio clause, had none.
 
 **Gotchas**
 
@@ -239,15 +223,15 @@ Read the picture. Singing and pitched instruments show as stacked horizontal ban
 | 403 `current user api does not support asynchronous calls` | `X-DashScope-Async: enable` sent on the poll GET | Send it on the submit POST only |
 | 403 `current user api does not support synchronous calls` | Header missing on the submit POST | Put it back on the POST |
 | Qwen's own video skill says `sk-sp-` keys are unsupported | That script targets the pay-as-you-go host | The token-plan host above accepts them |
-| Clip comes back 3 s at 480P | The runner defaults to 3 s / 480P when `parameters` is missing | Always set `parameters` in the input JSON |
+| Clip comes back 3 s at 480P | `parameters` was missing, so 3 s / 480P defaults applied | Always set `parameters` in the input JSON |
 | No cost in the response | Usage reports resolution, seconds and count, but no credits | Read the plan dashboard before and after the run; keep the raw readings |
 | Motion animates the wrong scene | Plate is an inpaint composite; see Required Input | Use the base render's prompt |
 | Clip has speech nobody asked for, or speech that goes against the story | Audio is always on; with no sound in the prompt the model invents it | Write the sound: `No dialogue.`, a quoted line with its language, or an `Audio:` list. See [Audio](#audio-happyhorse-11) |
 | 429 `Throttling.AllocationQuota` — "token-plan 1-week quota has been exhausted" | The week's 40,000 credits are spent; the dashboard percentage is that week's use. Hit on 2026-09-14 with the dashboard at 100% | Stop the batch; the error gives the reset time. Do not retry, and do not treat a 100% dashboard as room to run. If the batch cannot wait, run the rest on fal ($0.70 a clip) |
-| Run killed mid-poll (low memory, closed terminal); manifest stuck at `running` | Qwen already accepted and charged the task, but the runner saves the task id only at the end | Do not rerun — that pays again. List tasks with `GET {origin}/api/v1/tasks/?start_time=YYYYMMDDHHMMSS&end_time=…&page_size=5` (no async header) and match `gmt_create` to the manifest's `startedAt`. Add `"resumeTaskId": "<task id>"` to the input item and run the runner again: it skips the submit and polls, stores and logs the task. Used for Records cards 57 and 63 |
-| "Ghost blur" in a motion prompt adds a floating shape | The model draws the blur as an object (a flying cloth in Records card 37) | Name the motion plainly: "marches slowly away", not "moves as a ghost blur" |
+| Run killed mid-poll (low memory, closed terminal) before the task id was saved | Qwen already accepted and charged the task | Do not resubmit — that pays again. List tasks with `GET {origin}/api/v1/tasks/?start_time=YYYYMMDDHHMMSS&end_time=…&page_size=5` (no async header), match `gmt_create` to when the run started, and poll that task id. A runner should save the task id as soon as the submit returns |
+| "Ghost blur" in a motion prompt adds a floating shape | The model draws the blur as an object (a flying cloth in one test) | Name the motion plainly: "marches slowly away", not "moves as a ghost blur" |
 
-**Cost** (Personal Pro: $68 a month for 40,000 credits a week over four weeks, 160,000 in all; clip cost measured 2026-09-12): one 5 s 720P i2v clip costs about **900 credits** (2.25% of a week), so a week buys about 44 clips and a month about 177 — about **$0.38 a clip**, against $0.70 on fal. That price holds only if the credits are used: $68 buys about 97 clips on fal, so the plan is cheaper only above about 24 clips a week. The dashboard shows one decimal place, so one clip reads as 2.2 or 2.3 points; measure across several clips. A clip takes about 100 s. The runner does not check the balance: before a batch, divide the remaining credits by 900.
+**Cost** (Personal Pro: $68 a month for 40,000 credits a week over four weeks, 160,000 in all; clip cost measured 2026-09-12): one 5 s 720P i2v clip costs about **900 credits** (2.25% of a week), so a week buys about 44 clips and a month about 177 — about **$0.38 a clip**, against $0.70 on fal. That price holds only if the credits are used: $68 buys about 97 clips on fal, so the plan is cheaper only above about 24 clips a week. The dashboard shows one decimal place, so one clip reads as 2.2 or 2.3 points; measure across several clips. A clip takes about 100 s. Before a batch, divide the remaining credits by 900.
 
 ## Output Format
 
