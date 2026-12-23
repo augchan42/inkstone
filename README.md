@@ -173,7 +173,7 @@ A white colt grazes quietly in an enclosed field — then in a single bound, it 
 
 ### Ink Painting Skills
 
-The ink painting skills are the methodology behind [SixLines.online](https://sixlines.online)'s image pipeline — 4,096 unique ink paintings generated from Han dynasty oracular poetry (the Jiaoshi Yilin, 焦氏易林, ~40 BCE). These rules were developed iteratively across four rounds of testing and refined through generating the full corpus.
+The ink painting skills are the methodology behind [Six Lines](https://sixlines.day)' image pipeline — 4,096 unique ink paintings generated from Han dynasty oracular poetry (the Jiaoshi Yilin, 焦氏易林, ~40 BCE). These rules were developed iteratively across four rounds of testing and refined through generating the full corpus.
 
 The name comes from the inkstone (硯台, yàntái), one of the Four Treasures of the Study (文房四寶, wénfáng sìbǎo) — the stone slab on which an ink stick is ground with water to produce ink before painting or writing. The other three treasures are the brush (筆), ink stick (墨), and paper (紙).
 
@@ -233,8 +233,8 @@ The skills were validated with `fal-ai/z-image/turbo` but the composition princi
 #### Links
 
 - Blog post: [Teaching Taste to an Agent](https://augustinchan.dev/posts/teaching-taste-to-agents-yilin-image-pipeline)
-- Sample output: [SixLines.online — Hexagram 14](https://sixlines.online/en/hexagrams/14)
-- Product: [SixLines.online](https://sixlines.online) — I-Ching reference and Chinese almanac for iOS
+- Sample output: [Six Lines — Hexagram 14](https://sixlines.day/en/hexagrams/14)
+- Product: [Six Lines](https://sixlines.day) — I-Ching reference and Chinese almanac for iOS
 - The Jiaoshi Yilin is a ~40 BCE divination text by Jiao Yanshou (焦延壽), containing 4,096 oracular verses organized as 64x64 hexagram transformations
 
 ### UI/UX Architect
